@@ -200,7 +200,18 @@ class RunnerTest(unittest.TestCase):
                 path = _write(envelope, started, "witness", "a" * 40)
 
             self.assertEqual(json.loads(path.read_text()), envelope)
-            self.assertEqual(list(Path(directory).glob("*.tmp")), [])
+            self.assertEqual(list(Path(directory).iterdir()), [path])
+
+    def test_failed_publication_preserves_previous_run_and_cleans_up(self) -> None:
+        started = datetime(2026, 7, 29, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as directory, patch("experiments.run.RUNS", Path(directory)):
+            path = _write({"value": 1}, started, "witness", "a" * 40)
+            with patch.object(Path, "replace", side_effect=OSError("publish failed")):
+                with self.assertRaisesRegex(OSError, "publish failed"):
+                    _write({"value": 2}, started, "witness", "a" * 40)
+
+            self.assertEqual(json.loads(path.read_text()), {"value": 1})
+            self.assertEqual(list(Path(directory).iterdir()), [path])
 
 
 if __name__ == "__main__":
