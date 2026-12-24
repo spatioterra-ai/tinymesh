@@ -44,12 +44,14 @@ class GINEConv:
 
 
 class GCNConv:
-    """Unweighted GCN over caller-supplied edges and self-loops."""
+    """Unweighted GCN over [..., N, F] values and caller-supplied edges and self-loops."""
 
     def __init__(self, in_features: int, out_features: int, bias: bool = True) -> None:
         self.linear = nn.Linear(in_features, out_features, bias=bias)
 
     def __call__(self, values: Tensor, graph: Graph) -> Tensor:
+        if values.ndim < 2 or values.shape[-2] != graph.nodes:
+            raise ValueError(f"values must have shape [..., {graph.nodes}, F], got {values.shape}")
         if not isinstance(values.device, str):
             raise ValueError("GCNConv requires one device")
         degree = graph.in_degree(device=values.device)
