@@ -130,6 +130,12 @@ class TGCNTest(unittest.TestCase):
                 for actual, expected_value in zip(actual_row, expected_row):
                     self.assertAlmostEqual(actual, expected_value, places=5)
 
+    def test_rejects_a_single_node_snapshot_for_multiple_nodes(self):
+        model = TGCN(1, 2)
+        graph = Graph(3, SOURCE, TARGET)
+        with self.assertRaisesRegex(ValueError, "shape"):
+            model(Tensor.ones(1, 1, device=Device.DEFAULT), graph)
+
     def test_rejects_incompatible_hidden_state(self):
         model = TGCN(1, 2)
         graph = Graph(3, SOURCE, TARGET)

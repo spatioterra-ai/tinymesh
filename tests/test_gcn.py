@@ -113,6 +113,14 @@ class GCNTest(unittest.TestCase):
         expected = Tensor.stack(*(model(lane, graph) for lane in values))
         self.assertEqual(model(values, graph).tolist(), expected.tolist())
 
+    def test_rejects_broadcast_node_values_before_normalization(self) -> None:
+        graph = Graph(3, SOURCE, TARGET)
+        model = GCNConv(2, 1)
+
+        for shape in ((2,), (1, 2), (4, 1, 2)):
+            with self.subTest(shape=shape), self.assertRaisesRegex(ValueError, "shape"):
+                model(Tensor.ones(*shape, device=Device.DEFAULT), graph)
+
     def test_optimizer_updates_parameter_from_normalized_sum(self) -> None:
         observation = fit_one_step(Device.DEFAULT)
 
