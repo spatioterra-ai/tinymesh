@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from random import Random
@@ -13,6 +13,8 @@ from random import Random
 from tinygrad import Tensor, nn
 
 
+ARMS = ("self", "true", "reverse", "permuted")
+SEEDS = (0, 1, 2)
 TOPOLOGY_SEED = 20_260_822
 FIXTURE = Path(__file__).parent / "fixtures" / "mbta_topology"
 
@@ -112,8 +114,8 @@ def observe(path: str | Path = FIXTURE, *, test: bool = False) -> Observation:
     if evidence.get("validation_sha256") != _digest(validation):
       raise TopologyError("test: validation artifact drift")
   learned = {
-    arm: sum(result["metrics"]["mae_seconds"] for result in evidence["results"] if result["arm"] == arm) / 3
-    for arm in ("self", "true", "reverse", "permuted")
+    arm: sum(result["metrics"]["mae_seconds"] for result in evidence["results"] if result["arm"] == arm) / len(SEEDS)
+    for arm in ARMS
   }
   return Observation(
     targets=evidence["targets"],
@@ -130,16 +132,16 @@ def observe(path: str | Path = FIXTURE, *, test: bool = False) -> Observation:
 def _validate_protocol(protocol: dict) -> None:
   if protocol.get("schema") != 1 or protocol.get("targets") != 940_551:
     raise TopologyError("protocol: unsupported target population")
-  if protocol.get("arms") != ["self", "true", "reverse", "permuted"]:
-    raise TopologyError("protocol: topology arms drift")
+  if protocol.get("arms") != list(ARMS) or protocol.get("seeds") != list(SEEDS):
+    raise TopologyError("protocol: matched controls drift")
   if protocol.get("availability") != "retrospective_event_time_only:no_generation_or_ingestion_clock":
     raise TopologyError("protocol: availability drift")
 
 
 def _validate_evidence(evidence: dict, split: str, protocol: dict) -> None:
   results = evidence.get("results", ())
-  identities = {(result.get("arm"), result.get("seed")) for result in results}
-  expected = {(arm, seed) for arm in ("self", "true", "reverse", "permuted") for seed in (0, 1, 2)}
+  identities = Counter((result.get("arm"), result.get("seed")) for result in results)
+  expected = {(arm, seed): 1 for arm in ARMS for seed in SEEDS}
   if evidence.get("schema") != 1 or evidence.get("split") != split:
     raise TopologyError(f"{split}: unsupported evidence")
   if evidence.get("protocol_sha256") != _digest(protocol):

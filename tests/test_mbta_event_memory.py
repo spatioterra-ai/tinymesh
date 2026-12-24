@@ -1,4 +1,6 @@
 import hashlib
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +9,7 @@ from unittest.mock import patch
 from tinygrad import Tensor
 
 from experiments.mbta_event_memory import (
+  FIXTURE,
   Event,
   EventEncoder,
   EventMemoryError,
@@ -26,6 +29,16 @@ class MbtaEventMemoryTest(unittest.TestCase):
     self.assertEqual((result.targets, result.split, result.decision), (138_910, "validation", "stop:event_memory"))
     self.assertEqual(result.true_mae_seconds, 147.725922)
     self.assertLess(result.true_mae_seconds, result.permuted_mae_seconds)
+
+  def test_rejects_duplicate_arm_seed_results(self) -> None:
+    with tempfile.TemporaryDirectory() as directory:
+      fixture = shutil.copytree(FIXTURE, Path(directory) / "fixture")
+      path = fixture / "validation.json"
+      evidence = json.loads(path.read_text())
+      evidence["results"].append(evidence["results"][0])
+      path.write_text(json.dumps(evidence))
+      with self.assertRaisesRegex(EventMemoryError, "validation: matched arm evidence drift"):
+        observe(fixture)
 
   def test_prediction_reads_before_event_update(self) -> None:
     reads = replay((Event(10, 0, 0, 3.0), Event(20, 1, 0, 5.0)), nodes=1)

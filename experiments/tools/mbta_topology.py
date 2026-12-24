@@ -13,13 +13,11 @@ from typing import Any
 
 from tinygrad import Context, Tensor, nn
 
-from experiments.mbta_topology import Edge, Node, ResidualModel, degree_sequence, permute_nodes, relabel
+from experiments.mbta_topology import ARMS, SEEDS, Edge, Node, ResidualModel, degree_sequence, permute_nodes, relabel
 from experiments.tools.mbta_headway_task import _digest, _fit_temporal, _read, _rows, _write, open_task
 
 
-ARMS = ("self", "true", "reverse", "permuted")
 BLEND_CANDIDATES = tuple(index / 20 for index in range(21))
-SEEDS = (0, 1, 2)
 HIDDEN = 16
 STEPS = 500
 BATCH_SIZE = 4096
