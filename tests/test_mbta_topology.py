@@ -67,6 +67,17 @@ class MbtaTopologyTest(unittest.TestCase):
     )
     self.assertEqual(test.decision, "retain:topology_specific_signal")
 
+  def test_rejects_duplicate_arm_seed_results(self) -> None:
+    for split in ("validation", "test"):
+      with self.subTest(split=split), tempfile.TemporaryDirectory() as directory:
+        fixture = shutil.copytree(FIXTURE, Path(directory) / "fixture")
+        path = fixture / f"{split}.json"
+        evidence = json.loads(path.read_text())
+        evidence["results"].append(evidence["results"][0])
+        path.write_text(json.dumps(evidence))
+        with self.assertRaisesRegex(TopologyError, f"{split}: matched arm evidence drift"):
+          observe(fixture, test=split == "test")
+
   def test_retained_artifacts_fail_closed_on_drift(self) -> None:
     with tempfile.TemporaryDirectory() as directory:
       fixture = Path(directory) / "fixture"

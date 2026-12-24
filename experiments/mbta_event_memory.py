@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import asdict, dataclass
 from itertools import groupby
 from pathlib import Path
@@ -209,8 +210,8 @@ def _validate_protocol(protocol: dict) -> None:
 
 
 def _validate_evidence(evidence: dict, split: str, protocol: dict) -> None:
-  identities = {(row.get("arm"), row.get("seed")) for row in evidence.get("results", ())}
-  expected = {(arm, seed) for arm in ARMS for seed in SEEDS}
+  identities = Counter((row.get("arm"), row.get("seed")) for row in evidence.get("results", ()))
+  expected = {(arm, seed): 1 for arm in ARMS for seed in SEEDS}
   if evidence.get("schema") != 1 or evidence.get("split") != split:
     raise EventMemoryError(f"{split}: unsupported evidence")
   if evidence.get("protocol_sha256") != _digest(protocol):
