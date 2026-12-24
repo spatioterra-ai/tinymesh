@@ -7,6 +7,7 @@ import os
 import platform
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from time import perf_counter
@@ -113,9 +114,10 @@ def _write(envelope: dict, started_at: datetime, name: str, revision: str) -> Pa
     RUNS.mkdir(parents=True, exist_ok=True)
     stamp = started_at.strftime("%Y%m%dT%H%M%S%fZ")
     path = RUNS / f"{stamp}-{name}-{revision[:10]}.json"
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(envelope, indent=2, sort_keys=True) + "\n")
-    temporary.replace(path)
+    with tempfile.TemporaryDirectory(dir=RUNS) as staging:
+        temporary = Path(staging) / "run.tmp"
+        temporary.write_text(json.dumps(envelope, indent=2, sort_keys=True) + "\n")
+        temporary.replace(path)
     return path
 
 
